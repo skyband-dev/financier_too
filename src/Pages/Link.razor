@@ -1,0 +1,57 @@
+@page "/limk"
+
+@inject IJSRuntime JS
+
+<h1>Link</h1>
+
+<h3>Todos</h3>
+
+<input @bind="newTitle" @bind:event="oninput" placeholder="New todo" />
+<button @onclick="Add">Add</button>
+
+@if (todos is null)
+{
+    <p>Loading...</p>
+}
+else if (todos.Count == 0)
+{
+    <p>Nothing yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var t in todos)
+        {
+            <li>@t.Title
+                <button @onclick="() => Delete(t.Id)">Delete</button>
+            </li>
+            
+        }
+    </ul>
+}
+
+@code {
+    record Todo(long Id, string Title);
+
+    List<Todo>? todos;
+    string newTitle = "";
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    async Task Load() =>
+        todos = await JS.InvokeAsync<List<Todo>>("__TAURI__.core.invoke", "list_todos");
+
+    async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(newTitle)) return;
+        await JS.InvokeVoidAsync("__TAURI__.core.invoke", "add_todo", new { title = newTitle });
+        newTitle = "";
+        await Load();
+    }
+
+    async Task Delete(long id)
+    {
+        await JS.InvokeVoidAsync("__TAURI__.core.invoke", "delete_todo", new { id });
+        await Load();
+    }
+}
